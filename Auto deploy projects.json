@@ -1,0 +1,193 @@
+{
+  "name": "Auto deploy projects",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 3
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "089bf656-26f8-4f88-8312-23a12f50161a",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "15FFHo_bzqcif5MJ1E9YP23VZKxtN9CM4-ySd6RB3AYs",
+          "mode": "list",
+          "cachedResultName": "Portfolio_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/15FFHo_bzqcif5MJ1E9YP23VZKxtN9CM4-ySd6RB3AYs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/15FFHo_bzqcif5MJ1E9YP23VZKxtN9CM4-ySd6RB3AYs/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "86443215-58c2-4de5-a469-cc140d9bd12a",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0sD57lYbrFiZOxWn",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "https://api.github.com/repos/enriquerm2/Personal-Web/contents/proyectos.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "Actualización desde n8n"
+            },
+            {
+              "name": "sha",
+              "value": "={{ $('Obtener SHA').item.json.sha }}"
+            },
+            {
+              "name": "content",
+              "value": "={{ $('Code').first().json.contenido_listo }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        832,
+        0
+      ],
+      "id": "ff6aca6d-74c9-447e-8c18-8747b9b85dda",
+      "name": "HTTP Request",
+      "credentials": {
+        "githubApi": {
+          "id": "MM987DO8ZLw0q81Y",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Obtenemos todas las filas limpias del Excel\nconst filas = $('Get row(s) in sheet').all().map(item => item.json);\n\n// 2. Lo convertimos a formato de texto\nconst jsonTexto = JSON.stringify(filas);\n\n// 3. Lo empaquetamos en Base64 (¡Aquí el Buffer SÍ funciona!)\nconst contenidoBase64 = Buffer.from(jsonTexto).toString('base64');\n\n// 4. Lo enviamos al siguiente nodo\nreturn [{\n  json: {\n    contenido_listo: contenidoBase64\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "9eb40e42-49ea-4782-bb56-aab20dadc704",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/enriquerm2/Personal-Web/contents/proyectos.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "fb7323b4-b197-4d47-85c9-e684d9df06ce",
+      "name": "Obtener SHA",
+      "credentials": {
+        "githubApi": {
+          "id": "MM987DO8ZLw0q81Y",
+          "name": "GitHub account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Obtener SHA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener SHA": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "3fbd1427-9a15-41e0-bb77-89634932715c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a7f8cb06dc18876fb65fc4df682dd993d87786e54ace4b7b742abe07e8d70cf7"
+  },
+  "id": "LXFTbhuXm5FTLvKD",
+  "tags": []
+}
